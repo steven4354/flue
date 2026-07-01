@@ -77,8 +77,23 @@ export interface HttpProviderRegistration {
 	 * value for catalog models, then to `0`.
 	 */
 	maxTokens?: number;
-	/** Per-model overrides for {@link contextWindow} and {@link maxTokens}, keyed by model ID. */
-	models?: Record<string, { contextWindow?: number; maxTokens?: number }>;
+	/**
+	 * Default input modalities for every model resolved through this
+	 * registration. Overridden per-model via {@link models}. Unset falls back
+	 * to the catalog value for catalog models, then to `['text']` — which
+	 * makes pi-ai replace image blocks with an "(image omitted)" placeholder,
+	 * so vision-capable models behind gateways or presets the catalog doesn't
+	 * know must declare `['text', 'image']` here to receive images.
+	 */
+	input?: Model<Api>['input'];
+	/**
+	 * Per-model overrides for {@link contextWindow}, {@link maxTokens}, and
+	 * {@link input}, keyed by model ID.
+	 */
+	models?: Record<
+		string,
+		{ contextWindow?: number; maxTokens?: number; input?: Model<Api>['input'] }
+	>;
 	/**
 	 * Sends `store: true` for OpenAI Responses API providers. Only enable when
 	 * you need OpenAI-hosted item persistence and accept its retention policy.
@@ -349,6 +364,7 @@ function buildModelFromRegistration(
 			base.contextWindow,
 		maxTokens:
 			registration.models?.[modelId]?.maxTokens ?? registration.maxTokens ?? base.maxTokens,
+		input: registration.models?.[modelId]?.input ?? registration.input ?? base.input,
 	};
 }
 

@@ -187,6 +187,26 @@ describe('registerProvider()', () => {
 		});
 	});
 
+	it('applies input modality overrides when a registration declares them', () => {
+		registerProvider('vision-http', {
+			api: 'openai-completions',
+			baseUrl: 'http://vision.test/v1',
+			input: ['text', 'image'],
+			models: { 'text-only': { input: ['text'] } },
+		});
+
+		expect(resolveModel('vision-http/vision-model')?.input).toEqual(['text', 'image']);
+		expect(resolveModel('vision-http/text-only')?.input).toEqual(['text']);
+	});
+
+	it('keeps catalog input modalities when a registration does not override them', () => {
+		const catalog = getModel('anthropic', 'claude-sonnet-4-6');
+		expect(catalog.input).toContain('image');
+		registerProvider('anthropic', { baseUrl: 'https://gateway.test/anthropic' });
+
+		expect(resolveModel('anthropic/claude-sonnet-4-6')?.input).toEqual(catalog.input);
+	});
+
 	it('throws ProviderRegistrationError when a non-catalog provider id is registered without api and baseUrl', () => {
 		expect(() => registerProvider('mystery-gateway', { apiKey: 'sk-test' })).toThrow(
 			ProviderRegistrationError,
