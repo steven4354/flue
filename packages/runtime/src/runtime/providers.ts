@@ -77,8 +77,23 @@ export interface HttpProviderRegistration {
 	 * value for catalog models, then to `0`.
 	 */
 	maxTokens?: number;
-	/** Per-model overrides for {@link contextWindow} and {@link maxTokens}, keyed by model ID. */
-	models?: Record<string, { contextWindow?: number; maxTokens?: number }>;
+	/**
+	 * Marks every model resolved through this registration as
+	 * reasoning-capable. Overridden per-model via {@link models}. Unset falls
+	 * back to the catalog value for catalog models, then to `false` — which
+	 * makes pi-ai skip its thinking-format emission entirely, so a forwarded
+	 * `thinkingLevel` silently never reaches the wire for gateway or preset
+	 * ids the catalog doesn't know unless they declare `reasoning: true` here.
+	 */
+	reasoning?: Model<Api>['reasoning'];
+	/**
+	 * Per-model overrides for {@link contextWindow}, {@link maxTokens}, and
+	 * {@link reasoning}, keyed by model ID.
+	 */
+	models?: Record<
+		string,
+		{ contextWindow?: number; maxTokens?: number; reasoning?: Model<Api>['reasoning'] }
+	>;
 	/**
 	 * Sends `store: true` for OpenAI Responses API providers. Only enable when
 	 * you need OpenAI-hosted item persistence and accept its retention policy.
@@ -349,6 +364,8 @@ function buildModelFromRegistration(
 			base.contextWindow,
 		maxTokens:
 			registration.models?.[modelId]?.maxTokens ?? registration.maxTokens ?? base.maxTokens,
+		reasoning:
+			registration.models?.[modelId]?.reasoning ?? registration.reasoning ?? base.reasoning,
 	};
 }
 

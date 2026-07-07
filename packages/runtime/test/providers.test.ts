@@ -187,6 +187,26 @@ describe('registerProvider()', () => {
 		});
 	});
 
+	it('applies reasoning overrides when a registration declares them', () => {
+		registerProvider('reasoning-http', {
+			api: 'openai-completions',
+			baseUrl: 'http://reasoning.test/v1',
+			reasoning: true,
+			models: { 'no-thinking': { reasoning: false } },
+		});
+
+		expect(resolveModel('reasoning-http/thinking-model')?.reasoning).toBe(true);
+		expect(resolveModel('reasoning-http/no-thinking')?.reasoning).toBe(false);
+	});
+
+	it('keeps catalog reasoning capability when a registration does not override it', () => {
+		const catalog = getModel('anthropic', 'claude-sonnet-4-6');
+		expect(catalog.reasoning).toBe(true);
+		registerProvider('anthropic', { baseUrl: 'https://gateway.test/anthropic' });
+
+		expect(resolveModel('anthropic/claude-sonnet-4-6')?.reasoning).toBe(catalog.reasoning);
+	});
+
 	it('throws ProviderRegistrationError when a non-catalog provider id is registered without api and baseUrl', () => {
 		expect(() => registerProvider('mystery-gateway', { apiKey: 'sk-test' })).toThrow(
 			ProviderRegistrationError,
