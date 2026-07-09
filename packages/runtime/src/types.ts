@@ -755,7 +755,11 @@ export interface SandboxFactory {
 	 * calls with the same value.
 	 */
 	createSessionEnv(options: { id: string }): Promise<SessionEnv>;
-	/** Replaces the framework default tool list for this sandbox. */
+	/**
+	 * Replaces the framework default tool list for this sandbox. To add tools
+	 * on top of the defaults instead, spread `createDefaultTools(env, options)`
+	 * into the returned list.
+	 */
 	tools?: SessionToolFactory;
 }
 

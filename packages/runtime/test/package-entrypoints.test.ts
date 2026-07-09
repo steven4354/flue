@@ -27,6 +27,7 @@ describe('package entrypoints', () => {
 			connectMcpServer: expect.any(Function),
 			defineAgent: expect.any(Function),
 			defineWorkflow: expect.any(Function),
+			createDefaultTools: expect.any(Function),
 			createSandboxSessionEnv: expect.any(Function),
 			defineAction: expect.any(Function),
 			defineAgentProfile: expect.any(Function),

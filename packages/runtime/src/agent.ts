@@ -50,6 +50,29 @@ export function createTools(env: SessionEnv, options?: CreateToolsOptions): Agen
 	return tools;
 }
 
+/** Options accepted by {@link createDefaultTools}. */
+export interface CreateDefaultToolsOptions {
+	/** Declared subagent profiles, as a `SessionToolFactory` receives them. */
+	subagents?: Record<string, AgentProfile>;
+	/** Packaged skill directories whose files the `read` tool should serve. */
+	packagedSkills?: Record<string, PackagedSkillDirectory>;
+}
+
+/**
+ * Build the framework default sandbox tool set — `read`, `write`, `edit`,
+ * `bash`, `grep`, and `glob` — for a session env: the same list Flue installs
+ * when a `SandboxFactory` has no `tools` field. A sandbox `tools` factory
+ * replaces that list wholesale, so a factory that only wants to add tools
+ * should spread this result and append its own. Flue always appends the
+ * framework-owned `task` tool separately, so it is never part of this list.
+ */
+export function createDefaultTools(
+	env: SessionEnv,
+	options?: CreateDefaultToolsOptions,
+): AgentTool<any>[] {
+	return createTools(env, options);
+}
+
 const ReadParams = Type.Object({
 	path: Type.String({ description: 'Path to the file to read' }),
 	offset: Type.Optional(Type.Number({ description: 'Line number to start from (1-indexed)' })),

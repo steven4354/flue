@@ -11,6 +11,7 @@ export type {
 	JsonValue,
 } from './action.ts';
 export { defineAction } from './action.ts';
+export { type CreateDefaultToolsOptions, createDefaultTools } from './agent.ts';
 export { createAgent, defineAgent, defineAgentProfile } from './agent-definition.ts';
 export {
 	ActionInputValidationError,
