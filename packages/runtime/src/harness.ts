@@ -206,13 +206,18 @@ export class Harness implements FlueHarness {
 			: options.parentEnv;
 		const taskAgent = options.agent;
 		// Subagent profiles are self-contained: capability/identity fields
-		// (instructions, tools, skills, subagents) come only from the profile —
-		// omitted means none, never the parent's. Environment fields (model,
-		// thinkingLevel, compaction) inherit from the parent as runtime
-		// defaults. Agent-less tasks reuse the parent's full config.
+		// (instructions, promptFrame, tools, skills, subagents) come only from
+		// the profile — omitted means none, never the parent's. Environment
+		// fields (model, thinkingLevel, compaction) inherit from the parent as
+		// runtime defaults. Agent-less tasks reuse the parent's full config.
 		const instructions = taskAgent ? taskAgent.instructions : this.config.instructions;
 		const definitionSkills = taskAgent ? taskAgent.skills : this.config.definitionSkills;
-		const localContext = await discoverSessionContext(taskEnv, instructions, definitionSkills);
+		const localContext = await discoverSessionContext(
+			taskEnv,
+			instructions,
+			definitionSkills,
+			taskAgent ? taskAgent.promptFrame : this.config.promptFrame,
+		);
 		const taskModel = taskAgent?.model !== undefined
 			? this.config.resolveModel(taskAgent.model)
 			: this.config.model;

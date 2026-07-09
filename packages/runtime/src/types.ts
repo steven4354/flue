@@ -339,6 +339,11 @@ export interface AgentConfig {
 	definitionSkills?: Skill[];
 	/** Discovered at runtime from .agents/skills/ in the session's cwd. */
 	skills: Record<string, Skill>;
+	/**
+	 * System-prompt framing resolved from the agent profile. `"none"` makes
+	 * `instructions` the entire system prompt. Defaults to `"full"`.
+	 */
+	promptFrame?: 'full' | 'none';
 	subagents?: Record<string, AgentProfile>;
 	actions?: ActionDefinition[];
 	/** Agent-wide default model. Per-call values override this. */
@@ -382,6 +387,14 @@ export interface AgentProfile {
 	/** Default reasoning effort. Individual operations may override this value. */
 	thinkingLevel?: ThinkingLevel;
 	/**
+	 * `"none"` removes every framework-contributed system-prompt part
+	 * (headless preamble, AGENTS.md, skills catalog, date, cwd, directory
+	 * listing): the profile's `instructions` become the entire system prompt
+	 * and the application owns advertising its skills. Skills are still
+	 * discovered and registered for `activate_skill`. Defaults to `"full"`.
+	 */
+	promptFrame?: 'full' | 'none';
+	/**
 	 * Automatic conversation-compaction configuration. `false` disables
 	 * threshold compaction; overflow recovery and explicit `session.compact()`
 	 * calls still compact when needed.
@@ -417,6 +430,8 @@ export interface AgentRuntimeConfig {
 	subagents?: AgentProfile[];
 	/** Default reasoning effort. Individual operations may override this value. */
 	thinkingLevel?: ThinkingLevel;
+	/** System-prompt framing. See {@link AgentProfile.promptFrame}. */
+	promptFrame?: 'full' | 'none';
 	/**
 	 * Automatic conversation-compaction configuration. `false` disables
 	 * threshold compaction; overflow recovery and explicit `session.compact()`

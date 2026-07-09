@@ -439,6 +439,95 @@ describe('session context discovery', () => {
 		expect(systemPrompt).not.toContain('Root workspace guidance.');
 	});
 
+	it('composes the full framework frame when promptFrame is unset', async () => {
+		const provider = createProvider();
+		provider.setResponses([fauxAssistantMessage('Reviewed.')]);
+		const events: FlueEvent[] = [];
+		const ctx = createContext({
+			agentConfig: {
+				resolveModel: () => provider.getModel(),
+			},
+			createDefaultEnv: async () =>
+				createEnv({ files: { '/repo/AGENTS.md': 'Workspace review guidance.' } }),
+		});
+		ctx.setEventCallback((event) => {
+			events.push(event);
+		});
+		const harness = await ctx.initializeRootHarness(
+			defineAgent(() => ({
+				model: `${provider.getModel().provider}/${provider.getModel().id}`,
+				instructions: 'Agent-specific review instructions.',
+			})),
+		);
+		const session = await harness.session();
+
+		await session.prompt('Review this workspace.');
+
+		const request = events.find(
+			(event): event is Extract<FlueEvent, { type: 'turn_request' }> =>
+				event.type === 'turn_request',
+		);
+		const systemPrompt = request?.request.input.systemPrompt ?? '';
+		expect(systemPrompt).toContain('You are running in headless mode');
+		expect(systemPrompt).toContain('Agent-specific review instructions.');
+		expect(systemPrompt).toContain('Workspace review guidance.');
+		expect(systemPrompt).toContain('Date: ');
+		expect(systemPrompt).toContain('Working directory: /repo');
+	});
+
+	it('uses the instructions as the entire system prompt when promptFrame is "none"', async () => {
+		const provider = createProvider();
+		let activateSkillTool: unknown;
+		provider.setResponses([
+			(context) => {
+				activateSkillTool = (context.tools ?? []).find((tool) => tool.name === 'activate_skill');
+				return fauxAssistantMessage('Reviewed.');
+			},
+		]);
+		const events: FlueEvent[] = [];
+		const ctx = createContext({
+			agentConfig: {
+				resolveModel: () => provider.getModel(),
+			},
+			createDefaultEnv: async () =>
+				createEnv({
+					files: {
+						'/repo/AGENTS.md': 'Workspace review guidance.',
+						'/repo/.agents/skills/review/SKILL.md':
+							'---\nname: review\ndescription: Review workspace changes.\n---\nRead the workspace checklist.',
+					},
+				}),
+		});
+		ctx.setEventCallback((event) => {
+			events.push(event);
+		});
+		const harness = await ctx.initializeRootHarness(
+			defineAgent(() => ({
+				model: `${provider.getModel().provider}/${provider.getModel().id}`,
+				instructions: 'Agent-specific review instructions.',
+				promptFrame: 'none',
+			})),
+		);
+		const session = await harness.session();
+
+		await session.prompt('Review this workspace.');
+
+		const request = events.find(
+			(event): event is Extract<FlueEvent, { type: 'turn_request' }> =>
+				event.type === 'turn_request',
+		);
+		// The instructions are the entire system prompt: no headless preamble,
+		// AGENTS.md, skills catalog, date, cwd, or directory listing.
+		expect(request?.request.input.systemPrompt).toBe('Agent-specific review instructions.');
+		// The discovered workspace skill is still registered for activation.
+		expect(activateSkillTool).toMatchObject({
+			name: 'activate_skill',
+			parameters: {
+				properties: { name: { const: 'review' } },
+			},
+		});
+	});
+
 	it('scopes a custom sandbox cwd once when a relative agent-definition cwd is configured', async () => {
 		const provider = createProvider();
 		provider.setResponses([fauxAssistantMessage('Reviewed.')]);

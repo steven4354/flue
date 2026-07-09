@@ -180,16 +180,29 @@ function composeSystemPrompt(
 	return parts.join('\n');
 }
 
-/** Discover AGENTS.md, local skills, and directory listing from the session's cwd. */
+/**
+ * Discover AGENTS.md, local skills, and directory listing from the session's
+ * cwd. With promptFrame `"none"` the framework contributes nothing to the
+ * system prompt — no headless preamble, AGENTS.md, skills catalog, date, cwd,
+ * or directory listing; the instructions are the entire prompt. Skills are
+ * still discovered and registered so `activate_skill` keeps working — the
+ * application owns advertising them.
+ */
 export async function discoverSessionContext(
 	env: SessionEnv,
 	instructions?: string,
 	definitionSkills: readonly Skill[] = [],
+	promptFrame: 'full' | 'none' = 'full',
 ): Promise<{ systemPrompt: string; skills: Record<string, Skill> }> {
 	const cwd = env.cwd;
 
-	const agentsMd = await readAgentsMd(env, cwd);
 	const skills = mergeSkillCatalog(definitionSkills, await discoverLocalSkills(env, cwd));
+
+	if (promptFrame === 'none') {
+		return { systemPrompt: instructions ?? '', skills };
+	}
+
+	const agentsMd = await readAgentsMd(env, cwd);
 
 	let directoryListing: string[] | undefined;
 	try {
