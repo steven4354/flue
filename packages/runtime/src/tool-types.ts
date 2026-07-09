@@ -5,6 +5,11 @@ export type ToolInputSchema = v.GenericSchema<Record<string, unknown>, unknown>;
 export type ToolOutputSchema = v.GenericSchema<any, NonNullable<unknown> | null>;
 
 export type ToolContext<S extends ToolInputSchema | undefined> = {
+	/**
+	 * Identifier of the tool call that invoked this run; matches the
+	 * `toolCallId` on the tool's emitted events.
+	 */
+	readonly toolCallId: string;
 	readonly signal?: AbortSignal;
 } & (S extends ToolInputSchema
 	? { readonly input: v.InferOutput<S> }

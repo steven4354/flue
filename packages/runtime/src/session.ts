@@ -1881,7 +1881,7 @@ export class Session implements FlueSession, AgentSubmissionSession {
 					throw new Error('unreachable');
 				},
 			};
-			return this.wrapModelTool(tool, 'custom', (_toolCallId, params, signal) => {
+			return this.wrapModelTool(tool, 'custom', (toolCallId, params, signal) => {
 				if (preparedToolAdapter) {
 					return {
 						args: params,
@@ -1897,7 +1897,7 @@ export class Session implements FlueSession, AgentSubmissionSession {
 						result: toolResultText,
 					};
 				}
-				const parsed = parseToolInput(toolDef, params, signal);
+				const parsed = parseToolInput(toolDef, toolCallId, params, signal);
 				return {
 					args: parsed.input,
 					run: async () => {

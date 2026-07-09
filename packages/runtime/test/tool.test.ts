@@ -58,9 +58,10 @@ describe('defineTool()', () => {
 			description: 'Look up a value.',
 			input: v.object({ count: v.pipe(v.string(), v.transform(Number)) }),
 			output: v.pipe(v.number(), v.transform(String)),
-			run({ input, signal }) {
+			run({ input, signal, toolCallId }) {
 				expectTypeOf(input).toEqualTypeOf<{ count: number }>();
 				expectTypeOf(signal).toEqualTypeOf<AbortSignal | undefined>();
+				expectTypeOf(toolCallId).toEqualTypeOf<string>();
 				return input.count;
 			},
 		});
@@ -126,6 +127,7 @@ describe('defineTool()', () => {
 
 		await expect(validateAndRunTool(tool, {})).resolves.toBe(10);
 		expect(run).toHaveBeenCalledWith({
+			toolCallId: expect.any(String),
 			input: { limit: 10 },
 			signal: undefined,
 		});
@@ -324,6 +326,47 @@ describe('custom tools', () => {
 		} finally {
 			await dispose();
 		}
+	});
+
+	it('passes the invoking toolCallId to run when the model calls a custom tool', async () => {
+		const provider = createProvider();
+		provider.setResponses([
+			fauxAssistantMessage(fauxToolCall('lookup', { query: 'flue' }), { stopReason: 'toolUse' }),
+			fauxAssistantMessage('Done.'),
+		]);
+		const events: FlueEvent[] = [];
+		const context = createContext(provider);
+		context.subscribeEvent((event) => {
+			events.push(event);
+		});
+		let received: string | undefined;
+		const harness = await context.initializeRootHarness(
+			defineAgent(() => ({
+				model: `${provider.getModel().provider}/${provider.getModel().id}`,
+				tools: [
+					defineTool({
+						name: 'lookup',
+						description: 'Look up values.',
+						input: v.object({ query: v.string() }),
+						run: async ({ toolCallId }) => {
+							received = toolCallId;
+							return 'found';
+						},
+					}),
+				],
+			})),
+		);
+
+		await (await harness.session()).prompt('Look up values.');
+
+		expect(received).toEqual(expect.any(String));
+		expect(received).not.toBe('');
+		const start = events.find(
+			(event) => event.type === 'tool_start' && event.toolName === 'lookup',
+		);
+		const result = events.find((event) => event.type === 'tool' && event.toolName === 'lookup');
+		expect(start).toMatchObject({ toolCallId: received });
+		expect(result).toMatchObject({ toolCallId: received });
 	});
 
 	it('emits a start without args and skips execution interception when validation fails', async () => {

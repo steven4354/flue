@@ -43,7 +43,7 @@ A custom tool has these parts:
 - `description` helps the model decide when the capability is appropriate.
 - `input` is an optional top-level [Valibot](https://valibot.dev) object schema for model-supplied input. Flue validates and parses it before `run`; when validation fails, the model receives a tool error and can retry.
 - `output` is an optional Valibot schema for typed structured output. Flue validates the result, snapshots it as JSON-compatible data, and JSON-stringifies it for the model.
-- `run({ input, signal })` performs the application-controlled work. `input` is available when declared, and `signal` can cancel downstream work. Without an `output` schema, return JSON-compatible data; returning `undefined` sends `null` to the model.
+- `run({ input, signal, toolCallId })` performs the application-controlled work. `input` is available when declared, `signal` can cancel downstream work, and `toolCallId` identifies the invoking tool call — it matches the `toolCallId` on the tool's emitted events, so state created inside a run can be keyed to the exact call. Without an `output` schema, return JSON-compatible data; returning `undefined` sends `null` to the model.
 
 Use clear action-oriented names, such as `lookup_order_status` or `create_support_ticket`. Tools available during the same operation must have distinct names.
 

@@ -63,17 +63,18 @@ export function assertToolDefinition(
 
 export function parseToolInput<TTool extends ToolDefinition>(
 	tool: TTool,
+	toolCallId: string,
 	input?: unknown,
 	signal?: AbortSignal,
 ): { context: Parameters<TTool['run']>[0]; input: unknown } {
 	if (!tool.input)
-		return { context: { signal } as Parameters<TTool['run']>[0], input: undefined };
+		return { context: { toolCallId, signal } as Parameters<TTool['run']>[0], input: undefined };
 	const parsedInput = parseValibot(tool.input, input === undefined ? {} : input);
 	if (!parsedInput.success) {
 		throw new ToolInputValidationError({ tool: tool.name, issues: parsedInput.issues });
 	}
 	return {
-		context: { input: parsedInput.output, signal } as Parameters<TTool['run']>[0],
+		context: { toolCallId, input: parsedInput.output, signal } as Parameters<TTool['run']>[0],
 		input: parsedInput.output,
 	};
 }
@@ -104,7 +105,8 @@ export async function validateAndRunTool<TTool extends ToolDefinition>(
 	input?: unknown,
 	signal?: AbortSignal,
 ): Promise<ToolOutput<TTool>> {
-	const parsed = parseToolInput(tool, input, signal);
+	// A direct invocation has no model-issued tool call, so synthesize an id.
+	const parsed = parseToolInput(tool, crypto.randomUUID(), input, signal);
 	return validateToolOutput(tool, await tool.run(parsed.context));
 }
 
